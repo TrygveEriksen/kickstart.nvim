@@ -743,7 +743,22 @@ require('lazy').setup({
       --        For example, to see the options for `lua_ls`, you could go to: https://luals.github.io/wiki/settings/
       local servers = {
         clangd = {},
-        -- gopls = {},
+        gopls = {
+          settings = {
+            gopls = {
+              staticcheck = true, -- extra lint checks from staticcheck.io
+              analyses = { unusedparams = true, unusedwrite = true },
+              -- shown when inlay hints are toggled on with <leader>th
+              hints = {
+                assignVariableTypes = true,
+                compositeLiteralFields = true,
+                constantValues = true,
+                parameterNames = true,
+                rangeVariableTypes = true,
+              },
+            },
+          },
+        },
         -- rust_analyzer = {},
         -- ... etc. See `:help lspconfig-all` for a list of all the pre-configured LSPs
         --
@@ -799,6 +814,7 @@ require('lazy').setup({
       local ensure_installed = vim.tbl_keys(servers or {})
       vim.list_extend(ensure_installed, {
         'stylua', -- Used to format Lua code
+        'goimports', -- Used to format Go code and fix imports
       })
       require('mason-tool-installer').setup { ensure_installed = ensure_installed }
 
@@ -849,6 +865,7 @@ require('lazy').setup({
       end,
       formatters_by_ft = {
         lua = { 'stylua' },
+        go = { 'goimports' }, -- gofmt + adds/removes imports
         -- Conform can also run multiple formatters sequentially
         -- python = { "isort", "black" },
         --
@@ -1025,6 +1042,8 @@ require('lazy').setup({
     init = function()
       vim.g.vimtex_view_method = 'general' -- opens the PDF in the system default viewer
       vim.g.vimtex_compiler_method = 'latexmk'
+      -- keep .aux, .log, .fls, .fdb_latexmk, etc. in ./build; the PDF stays next to the .tex file
+      vim.g.vimtex_compiler_latexmk = { aux_dir = 'build' }
       -- only pop up the quickfix window for errors; warnings are still listed with <localleader>le
       vim.g.vimtex_quickfix_open_on_warning = 0
 
@@ -1068,7 +1087,7 @@ require('lazy').setup({
     -- Installing parsers needs `tree-sitter` (the CLI, 0.26.1+) and a C compiler.
     config = function()
       local ts = require 'nvim-treesitter'
-      ts.install { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' }
+      ts.install { 'bash', 'c', 'diff', 'go', 'gomod', 'gosum', 'gowork', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' }
 
       -- vimtex provides better LaTeX highlighting (math zones, concealing) than treesitter
       local ignore = { latex = true }
@@ -1099,7 +1118,9 @@ require('lazy').setup({
             attach(buf, lang)
           elseif vim.list_contains(ts.get_available(), lang) then
             -- Autoinstall languages that are not installed
-            ts.install(lang):await(vim.schedule_wrap(function() attach(buf, lang) end))
+            ts.install(lang):await(vim.schedule_wrap(function()
+              attach(buf, lang)
+            end))
           end
         end,
       })
@@ -1120,7 +1141,7 @@ require('lazy').setup({
   --  Here are some example plugins that I've included in the Kickstart repository.
   --  Uncomment any of the lines below to enable them (you will need to restart nvim).
   --
-  -- require 'kickstart.plugins.debug',
+  require 'kickstart.plugins.debug',
   -- require 'kickstart.plugins.indent_line',
   -- require 'kickstart.plugins.lint',
   -- require 'kickstart.plugins.autopairs',

@@ -1025,6 +1025,38 @@ require('lazy').setup({
     init = function()
       vim.g.vimtex_view_method = 'general' -- opens the PDF in the system default viewer
       vim.g.vimtex_compiler_method = 'latexmk'
+      -- only pop up the quickfix window for errors; warnings are still listed with <localleader>le
+      vim.g.vimtex_quickfix_open_on_warning = 0
+
+      local group = vim.api.nvim_create_augroup('custom-vimtex', { clear = true })
+      local opened_for_errors = false
+      vim.api.nvim_create_autocmd('User', {
+        pattern = 'VimtexEventCompileFailed',
+        group = group,
+        callback = function()
+          opened_for_errors = true
+        end,
+      })
+      vim.api.nvim_create_autocmd('User', {
+        pattern = 'VimtexEventCompileSuccess',
+        group = group,
+        callback = function()
+          -- close the window vimtex opened for errors once they are fixed, but leave one opened by hand
+          if opened_for_errors then
+            vim.cmd.cclose()
+            opened_for_errors = false
+          end
+          local warnings = #vim.tbl_filter(function(item)
+            return item.type == 'W'
+          end, vim.fn.getqflist())
+          if warnings > 0 then
+            -- scheduled so it replaces vimtex's "Compilation completed" message instead of stacking under it
+            vim.schedule(function()
+              vim.notify(('VimTeX: Compiled with %d warning(s), <localleader>le to view'):format(warnings))
+            end)
+          end
+        end,
+      })
     end,
   },
   { -- Highlight, edit, and navigate code

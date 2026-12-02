@@ -1048,6 +1048,14 @@ require('lazy').setup({
       vim.g.vimtex_quickfix_open_on_warning = 0
 
       local group = vim.api.nvim_create_augroup('custom-vimtex', { clear = true })
+      vim.api.nvim_create_autocmd('User', {
+        pattern = 'VimtexEventInitPost',
+        group = group,
+        callback = function()
+          -- word count needs `texcount` (Ubuntu: texlive-extra-utils)
+          vim.keymap.set('n', '<localleader>lw', '<cmd>VimtexCountWords!<CR>', { buffer = 0, desc = 'VimTeX: word count report' })
+        end,
+      })
       local opened_for_errors = false
       vim.api.nvim_create_autocmd('User', {
         pattern = 'VimtexEventCompileFailed',
